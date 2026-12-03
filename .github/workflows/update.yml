@@ -25,6 +25,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 공개 저장소는 60일 동안 커밋이 없으면 예약 실행이 꺼짐(2026-08 실제로 꺼졌음).
+  # 마지막 커밋 뒤 40일이 되면 표시 파일(.github/keepalive) 한 줄을 기본 가지에만 커밋. 쓰기 권한은 이 job에만.
+  keepalive:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Commit marker if 40 days since last commit
+        run: |
+          last=$(git log -1 --format=%ct)
+          days=$(( ( $(date +%s) - last ) / 86400 ))
+          if [ "$days" -lt 40 ]; then echo "last commit ${days}d ago (<40), skip"; exit 0; fi
+          date -u +%Y-%m-%dT%H:%MZ > .github/keepalive
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/keepalive
+          git commit -m "chore: keepalive (no commit for ${days} days)"
+          git push origin HEAD:${{ github.event.repository.default_branch }}
+
   build-deploy:
     runs-on: ubuntu-latest
     environment:
