@@ -4,11 +4,11 @@ name: Daily Premarket Snapshot
 # GitHub 예약 실행은 자주 누락되므로 여러 번 시도. (여러 번 돌아도 결과 동일 — 덮어쓰기)
 on:
   schedule:
-    - cron: '30 21 * * *'
-    - cron: '10 22 * * *'
-    - cron: '40 22 * * *'
-    - cron: '10 23 * * *'
-    - cron: '40 23 * * *'
+    - cron: '33 21 * * *'
+    - cron: '13 22 * * *'
+    - cron: '43 22 * * *'
+    - cron: '13 23 * * *'
+    - cron: '43 23 * * *'
   workflow_dispatch:
 
 # 액션을 Node 24에서 실행 (Node 20 지원 종료 대비). 이 한 줄로 deprecation 경고 해소.
@@ -28,7 +28,8 @@ jobs:
   # 공개 저장소는 60일 동안 커밋이 없으면 예약 실행이 꺼짐(2026-08 실제로 꺼졌음).
   # 마지막 커밋 뒤 40일이 되면 표시 파일(.github/keepalive) 한 줄을 기본 가지에만 커밋. 쓰기 권한은 이 job에만.
   keepalive:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    # 예약 실행(schedule)의 github.event에는 repository가 없어 기본 가지 이름을 거기서 못 읽음 → main으로 직접 비교
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -36,7 +37,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: main
       - name: Commit marker if 40 days since last commit
         run: |
           last=$(git log -1 --format=%ct)
@@ -47,7 +48,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .github/keepalive
           git commit -m "chore: keepalive (no commit for ${days} days)"
-          git push origin HEAD:${{ github.event.repository.default_branch }}
+          git push origin HEAD:main
 
   build-deploy:
     runs-on: ubuntu-latest
