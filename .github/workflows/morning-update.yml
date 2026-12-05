@@ -1,4 +1,4 @@
-name: Daily Premarket Snapshot
+name: Morning Premarket Snapshot
 
 # 매일 06:30·07:10·07:40·08:10·08:40 KST 5회 시도 (UTC 전날 21:30·22:10·22:40·23:10·23:40).
 # GitHub 예약 실행은 자주 누락되므로 여러 번 시도. (여러 번 돌아도 결과 동일 — 덮어쓰기)
